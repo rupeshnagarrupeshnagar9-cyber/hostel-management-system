@@ -1,0 +1,458 @@
+/* =========================================================
+   HOSTELHUB - STUDENT MANAGEMENT
+   PREMIUM DARK UI
+   ========================================================= */
+
+.student-container {
+  min-height: 100vh;
+  padding: 45px 5%;
+  box-sizing: border-box;
+
+  background:
+    radial-gradient(
+      circle at 10% 0%,
+      rgba(56, 189, 248, 0.10),
+      transparent 30%
+    ),
+    radial-gradient(
+      circle at 90% 10%,
+      rgba(99, 102, 241, 0.08),
+      transparent 30%
+    ),
+    #06111d;
+
+  color: #e8f1f8;
+}
+
+
+/* =========================================================
+   PAGE HEADER
+   ========================================================= */
+
+.student-container > h1 {
+  max-width: 1200px;
+  margin: 0 auto 8px;
+
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: -1px;
+
+  color: #ffffff;
+}
+
+.student-container > h1::after {
+  content: "Manage students, rooms and accommodation details";
+  display: block;
+
+  margin-top: 9px;
+
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+
+  color: #71869b;
+}
+
+
+/* =========================================================
+   FORM
+   ========================================================= */
+
+.student-form {
+  max-width: 1200px;
+  margin: 35px auto;
+
+  padding: 25px;
+
+  display: grid;
+  grid-template-columns:
+    minmax(180px, 1fr)
+    minmax(180px, 1fr)
+    minmax(180px, 1fr)
+    auto;
+
+  gap: 14px;
+
+  background: rgba(10, 28, 44, 0.92);
+
+  border: 1px solid #18364d;
+  border-radius: 18px;
+
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.22);
+}
+
+
+/* INPUTS */
+
+.student-form input,
+.student-form select {
+  width: 100%;
+  min-height: 48px;
+
+  box-sizing: border-box;
+
+  padding: 0 15px;
+
+  border: 1px solid #23465f;
+  border-radius: 10px;
+
+  outline: none;
+
+  background: #071a2a;
+  color: #eaf4fb;
+
+  font-size: 14px;
+
+  transition: 0.25s ease;
+}
+
+.student-form input::placeholder {
+  color: #62798d;
+}
+
+.student-form input:focus,
+.student-form select:focus {
+  border-color: #38bdf8;
+
+  box-shadow:
+    0 0 0 3px rgba(56, 189, 248, 0.10);
+}
+
+
+/* SELECT */
+
+.student-form select {
+  cursor: pointer;
+}
+
+.student-form select option {
+  background: #071a2a;
+  color: #ffffff;
+}
+
+
+/* =========================================================
+   FORM BUTTON
+   ========================================================= */
+
+.student-form button {
+  min-height: 48px;
+
+  padding: 0 22px;
+
+  border: none;
+  border-radius: 10px;
+
+  cursor: pointer;
+
+  background: #38bdf8;
+  color: #03111d;
+
+  font-size: 14px;
+  font-weight: 800;
+
+  transition: 0.25s ease;
+}
+
+.student-form button:hover {
+  transform: translateY(-2px);
+
+  box-shadow:
+    0 10px 25px rgba(56, 189, 248, 0.20);
+}
+
+.student-form button:active {
+  transform: translateY(0);
+}
+
+
+/* =========================================================
+   SEARCH
+   ========================================================= */
+
+.student-container input[type="text"]:not(.student-form input) {
+  display: block;
+
+  width: min(1200px, 100%);
+  margin: 0 auto 22px;
+
+  box-sizing: border-box;
+
+  min-height: 48px;
+
+  padding: 0 17px;
+
+  border: 1px solid #1d3d55;
+  border-radius: 11px;
+
+  outline: none;
+
+  background: #0a1d2e;
+  color: #ffffff;
+
+  font-size: 14px;
+
+  transition: 0.25s ease;
+}
+
+.student-container input[type="text"]:not(.student-form input)::placeholder {
+  color: #62798d;
+}
+
+.student-container input[type="text"]:not(.student-form input):focus {
+  border-color: #38bdf8;
+
+  box-shadow:
+    0 0 0 3px rgba(56, 189, 248, 0.08);
+}
+
+
+/* =========================================================
+   TABLE WRAPPER
+   ========================================================= */
+
+.student-container table {
+  width: min(1200px, 100%);
+  margin: 0 auto;
+
+  border-collapse: separate;
+  border-spacing: 0;
+
+  overflow: hidden;
+
+  background: #0a1d2e;
+
+  border: 1px solid #193950;
+  border-radius: 16px;
+
+  box-shadow:
+    0 20px 55px rgba(0, 0, 0, 0.20);
+}
+
+
+/* =========================================================
+   TABLE HEADER
+   ========================================================= */
+
+.student-container th {
+  padding: 16px 15px;
+
+  background: #0e263b;
+
+  color: #9db3c5;
+
+  border-bottom: 1px solid #1c3c53;
+
+  font-size: 12px;
+  font-weight: 800;
+
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+
+/* =========================================================
+   TABLE CELLS
+   ========================================================= */
+
+.student-container td {
+  padding: 16px 15px;
+
+  color: #dce8f0;
+
+  border-bottom: 1px solid #173247;
+
+  font-size: 14px;
+
+  background: #0a1d2e;
+}
+
+.student-container tbody tr {
+  transition: 0.20s ease;
+}
+
+.student-container tbody tr:hover td {
+  background: #0d263b;
+}
+
+
+/* LAST ROW */
+
+.student-container tbody tr:last-child td {
+  border-bottom: none;
+}
+
+
+/* =========================================================
+   BUTTONS INSIDE TABLE
+   ========================================================= */
+
+.student-container td button {
+  margin: 3px;
+
+  padding: 8px 13px;
+
+  border: none;
+  border-radius: 8px;
+
+  cursor: pointer;
+
+  font-size: 12px;
+  font-weight: 700;
+
+  transition: 0.2s ease;
+}
+
+
+/* EDIT */
+
+.student-container td button:first-child {
+  background: #123c55;
+  color: #61cfff;
+}
+
+.student-container td button:first-child:hover {
+  background: #18516f;
+  transform: translateY(-1px);
+}
+
+
+/* DELETE */
+
+.student-container td button:last-child {
+  background: #451f2a;
+  color: #ff8da3;
+}
+
+.student-container td button:last-child:hover {
+  background: #612535;
+  transform: translateY(-1px);
+}
+
+
+/* =========================================================
+   EMPTY / NO DATA
+   ========================================================= */
+
+.student-container p {
+  color: #8298aa;
+}
+
+
+/* =========================================================
+   LOADING
+   ========================================================= */
+
+.student-container > p {
+  max-width: 1200px;
+  margin: 20px auto;
+
+  color: #71869b;
+}
+
+
+/* =========================================================
+   RESPONSIVE - TABLET
+   ========================================================= */
+
+@media (max-width: 900px) {
+
+  .student-container {
+    padding: 35px 20px;
+  }
+
+  .student-container > h1 {
+    font-size: 32px;
+  }
+
+  .student-form {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .student-form button {
+    width: 100%;
+  }
+
+}
+
+
+/* =========================================================
+   RESPONSIVE - MOBILE
+   ========================================================= */
+
+@media (max-width: 650px) {
+
+  .student-container {
+    padding: 28px 14px;
+  }
+
+  .student-container > h1 {
+    font-size: 27px;
+    line-height: 1.2;
+  }
+
+  .student-container > h1::after {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .student-form {
+    grid-template-columns: 1fr;
+
+    padding: 18px;
+
+    margin-top: 25px;
+  }
+
+  .student-form input,
+  .student-form select,
+  .student-form button {
+    min-height: 46px;
+  }
+
+
+  /* TABLE SCROLL */
+
+  .student-container table {
+    display: block;
+
+    overflow-x: auto;
+
+    white-space: nowrap;
+
+    border-radius: 13px;
+  }
+
+  .student-container th,
+  .student-container td {
+    padding: 13px 12px;
+  }
+
+}
+
+
+/* =========================================================
+   SMALL MOBILE
+   ========================================================= */
+
+@media (max-width: 400px) {
+
+  .student-container {
+    padding: 22px 10px;
+  }
+
+  .student-container > h1 {
+    font-size: 24px;
+  }
+
+  .student-form {
+    padding: 15px;
+  }
+
+  .student-container td button {
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+
+}
