@@ -3,6 +3,7 @@ const cors = require("cors");
 const db = require("./database");
 
 const app = express();
+const PORT = 5000;
 
 app.use(cors());
 app.use(express.json());
@@ -13,7 +14,10 @@ app.use(express.json());
 // ==================================================
 
 app.get("/", (req, res) => {
-  res.send("Hostel Management Server is Running");
+  res.json({
+    success: true,
+    message: "RK Boys Hostel Management Server is Running"
+  });
 });
 
 
@@ -29,8 +33,9 @@ app.get("/students", (req, res) => {
       .all();
 
     res.json(students);
+
   } catch (error) {
-    console.error(error);
+    console.error("GET STUDENTS ERROR:", error);
 
     res.status(500).json({
       message: "Failed to fetch students"
@@ -51,21 +56,72 @@ app.post("/students", (req, res) => {
     }
 
     const result = db
-      .prepare(
-        "INSERT INTO students (name, mobile, room) VALUES (?, ?, ?)"
-      )
-      .run(name, mobile, room);
+      .prepare(`
+        INSERT INTO students
+        (name, mobile, room)
+        VALUES (?, ?, ?)
+      `)
+      .run(
+        name.trim(),
+        mobile.trim(),
+        room.trim()
+      );
 
-    res.json({
+    res.status(201).json({
       message: "Student added successfully",
       id: result.lastInsertRowid
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("ADD STUDENT ERROR:", error);
 
     res.status(500).json({
       message: "Failed to add student"
+    });
+  }
+});
+
+
+// UPDATE STUDENT
+app.put("/students/:id", (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name, mobile, room } = req.body;
+
+    if (!name || !mobile || !room) {
+      return res.status(400).json({
+        message: "All fields are required"
+      });
+    }
+
+    const result = db
+      .prepare(`
+        UPDATE students
+        SET name = ?, mobile = ?, room = ?
+        WHERE id = ?
+      `)
+      .run(
+        name.trim(),
+        mobile.trim(),
+        room.trim(),
+        id
+      );
+
+    if (result.changes === 0) {
+      return res.status(404).json({
+        message: "Student not found"
+      });
+    }
+
+    res.json({
+      message: "Student updated successfully"
+    });
+
+  } catch (error) {
+    console.error("UPDATE STUDENT ERROR:", error);
+
+    res.status(500).json({
+      message: "Failed to update student"
     });
   }
 });
@@ -91,50 +147,10 @@ app.delete("/students/:id", (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("DELETE STUDENT ERROR:", error);
 
     res.status(500).json({
       message: "Failed to delete student"
-    });
-  }
-});
-
-
-// UPDATE STUDENT
-app.put("/students/:id", (req, res) => {
-  try {
-    const { id } = req.params;
-    const { name, mobile, room } = req.body;
-
-    if (!name || !mobile || !room) {
-      return res.status(400).json({
-        message: "All fields are required"
-      });
-    }
-
-    const result = db
-      .prepare(
-        `UPDATE students
-         SET name = ?, mobile = ?, room = ?
-         WHERE id = ?`
-      )
-      .run(name, mobile, room, id);
-
-    if (result.changes === 0) {
-      return res.status(404).json({
-        message: "Student not found"
-      });
-    }
-
-    res.json({
-      message: "Student updated successfully"
-    });
-
-  } catch (error) {
-    console.error(error);
-
-    res.status(500).json({
-      message: "Failed to update student"
     });
   }
 });
@@ -148,13 +164,17 @@ app.put("/students/:id", (req, res) => {
 app.get("/rooms", (req, res) => {
   try {
     const rooms = db
-      .prepare("SELECT * FROM rooms ORDER BY number ASC")
+      .prepare(`
+        SELECT *
+        FROM rooms
+        ORDER BY CAST(number AS INTEGER) ASC
+      `)
       .all();
 
     res.json(rooms);
 
   } catch (error) {
-    console.error(error);
+    console.error("GET ROOMS ERROR:", error);
 
     res.status(500).json({
       message: "Failed to fetch rooms"
@@ -164,25 +184,124 @@ app.get("/rooms", (req, res) => {
 
 
 // ==================================================
-// BOOK ROOM
-// STUDENT + ROOM STATUS TOGETHER
+// BOOK ROOM - OLD SYSTEM
 // ==================================================
 
-app.post("/rooms/:id/book", (req, res) => {
+app.post("/book-room", (req, res) => {
   try {
-    const { id } = req.params;
-    const { name, mobile } = req.body;
+    const {
+      roomId,
+      name,
+      mobile
+    } = req.body;
 
-    // CHECK INPUT
-    if (!name || !mobile) {
+    if (!roomId || !name || !mobile) {
       return res.status(400).json({
-        message: "Student name and mobile are required"
+        message: "Room, student name and mobile are required"
       });
     }
 
-    // FIND ROOM
+    const cleanName = name.trim();
+    const cleanMobile = mobile.trim();
+
+    if (cleanName.length < 2) {
+      return res.status(400).json({
+        message: "Please enter a valid student name"
+      });
+    }
+
+    if (!/^[0-9]{10}$/.test(cleanMobile)) {
+      return res.status(400).json({
+        message: "Please enter a valid 10 digit mobile number"
+      });
+    }
+
     const room = db
-      .prepare("SELECT * FROM rooms WHERE id = ?")
+      .prepare(`
+        SELECT *
+        FROM rooms
+        WHERE id = ?
+      `)
+      .get(roomId);
+
+    if (!room) {
+      return res.status(404).json({
+        message: "Room not found"
+      });
+    }
+
+    if (room.status === "Occupied") {
+      return res.status(400).json({
+        message: "Room is already occupied"
+      });
+    }
+
+    const bookRoom = db.transaction(() => {
+
+      const studentResult = db
+        .prepare(`
+          INSERT INTO students
+          (name, mobile, room)
+          VALUES (?, ?, ?)
+        `)
+        .run(
+          cleanName,
+          cleanMobile,
+          room.number
+        );
+
+      db
+        .prepare(`
+          UPDATE rooms
+          SET status = 'Occupied'
+          WHERE id = ?
+        `)
+        .run(roomId);
+
+      return studentResult.lastInsertRowid;
+    });
+
+    const studentId = bookRoom();
+
+    res.status(201).json({
+      success: true,
+      message: "Room booked successfully",
+      studentId,
+      room: {
+        ...room,
+        status: "Occupied"
+      },
+      student: {
+        name: cleanName,
+        mobile: cleanMobile
+      }
+    });
+
+  } catch (error) {
+    console.error("BOOK ROOM ERROR:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Room booking failed"
+    });
+  }
+});
+
+
+// ==================================================
+// CHECKOUT / VACATE ROOM
+// ==================================================
+
+app.put("/rooms/:id/checkout", (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const room = db
+      .prepare(`
+        SELECT *
+        FROM rooms
+        WHERE id = ?
+      `)
       .get(id);
 
     if (!room) {
@@ -191,55 +310,53 @@ app.post("/rooms/:id/book", (req, res) => {
       });
     }
 
-    // CHECK ROOM STATUS
-    if (room.status === "Occupied") {
-      return res.status(400).json({
-        message: "Room is already occupied"
-      });
-    }
+    const student = db
+      .prepare(`
+        SELECT *
+        FROM students
+        WHERE room = ?
+        LIMIT 1
+      `)
+      .get(room.number);
 
-    // TRANSACTION
-    const bookRoom = db.transaction(() => {
+    const checkoutRoom = db.transaction(() => {
 
-      // ADD STUDENT
-      const studentResult = db
-        .prepare(
-          `INSERT INTO students
-           (name, mobile, room)
-           VALUES (?, ?, ?)`
-        )
-        .run(
-          name.trim(),
-          mobile.trim(),
-          room.number
-        );
+      if (student) {
+        db
+          .prepare(`
+            DELETE FROM students
+            WHERE id = ?
+          `)
+          .run(student.id);
+      }
 
-      // CHANGE ROOM STATUS
       db
-        .prepare(
-          "UPDATE rooms SET status = 'Occupied' WHERE id = ?"
-        )
+        .prepare(`
+          UPDATE rooms
+          SET status = 'Available'
+          WHERE id = ?
+        `)
         .run(id);
-
-      return studentResult.lastInsertRowid;
     });
 
-    const studentId = bookRoom();
+    checkoutRoom();
 
     res.json({
-      message: "Room booked successfully",
-      studentId,
+      success: true,
+      message: `Room ${room.number} is now available`,
       room: {
         ...room,
-        status: "Occupied"
-      }
+        status: "Available"
+      },
+      student: student || null
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("CHECKOUT ROOM ERROR:", error);
 
     res.status(500).json({
-      message: "Failed to book room"
+      success: false,
+      message: "Checkout failed"
     });
   }
 });
@@ -269,48 +386,13 @@ app.put("/rooms/:id/status", (req, res) => {
       });
     }
 
-    const result = db
-      .prepare(
-        "UPDATE rooms SET status = ? WHERE id = ?"
-      )
-      .run(status, id);
-
-    if (result.changes === 0) {
-      return res.status(404).json({
-        message: "Room not found"
-      });
-    }
-
-    res.json({
-      message: "Room status updated successfully"
-    });
-
-  } catch (error) {
-    console.error(error);
-
-    res.status(500).json({
-      message: "Failed to update room status"
-    });
-  }
-});
-// ==================================================
-// ROOM BOOKING API
-// ==================================================
-
-app.post("/book-room", (req, res) => {
-  try {
-    const { roomId, name, mobile } = req.body;
-
-    if (!roomId || !name || !mobile) {
-      return res.status(400).json({
-        message: "Room, student name and mobile are required"
-      });
-    }
-
-    // CHECK ROOM
     const room = db
-      .prepare("SELECT * FROM rooms WHERE id = ?")
-      .get(roomId);
+      .prepare(`
+        SELECT *
+        FROM rooms
+        WHERE id = ?
+      `)
+      .get(id);
 
     if (!room) {
       return res.status(404).json({
@@ -318,71 +400,139 @@ app.post("/book-room", (req, res) => {
       });
     }
 
-    // CHECK OCCUPIED
-    if (room.status === "Occupied") {
-      return res.status(400).json({
-        message: "Room is already occupied"
+    // MAKE ROOM AVAILABLE
+    if (status === "Available") {
+
+      const releaseRoom = db.transaction(() => {
+
+        db
+          .prepare(`
+            DELETE FROM students
+            WHERE room = ?
+          `)
+          .run(room.number);
+
+        db
+          .prepare(`
+            UPDATE rooms
+            SET status = 'Available'
+            WHERE id = ?
+          `)
+          .run(id);
+      });
+
+      releaseRoom();
+
+      return res.json({
+        success: true,
+        message: `Room ${room.number} is now available`
       });
     }
 
-    // TRANSACTION
-    const bookRoom = db.transaction(() => {
-
-      // ADD STUDENT
-      db.prepare(
-        `INSERT INTO students (name, mobile, room)
-         VALUES (?, ?, ?)`
-      ).run(
-        name,
-        mobile,
-        room.number
-      );
-
-      // UPDATE ROOM
-      db.prepare(
-        `UPDATE rooms
-         SET status = ?
-         WHERE id = ?`
-      ).run(
-        "Occupied",
-        roomId
-      );
-    });
-
-    bookRoom();
+    // MAKE ROOM OCCUPIED
+    db
+      .prepare(`
+        UPDATE rooms
+        SET status = 'Occupied'
+        WHERE id = ?
+      `)
+      .run(id);
 
     res.json({
-      message: "Room booked successfully",
-      room: room.number,
-      student: name
+      success: true,
+      message: `Room ${room.number} marked Occupied`
     });
 
   } catch (error) {
-
-    console.error(error);
+    console.error("ROOM STATUS ERROR:", error);
 
     res.status(500).json({
-      message: "Room booking failed"
+      message: "Failed to update room status"
     });
-
   }
 });
 
+
 // ==================================================
-// SERVER START
+// ENQUIRY APIs
 // ==================================================
 
-const PORT = 5000;
-// ================= ENQUIRY APIs =================
-
+// ADD ENQUIRY
 app.post("/enquiries", (req, res) => {
-  // DELETE ENQUIRY
+  try {
+    const {
+      name,
+      mobile,
+      message
+    } = req.body;
+
+    if (!name || !mobile || !message) {
+      return res.status(400).json({
+        message: "All fields are required"
+      });
+    }
+
+    const result = db
+      .prepare(`
+        INSERT INTO enquiries
+        (name, mobile, message)
+        VALUES (?, ?, ?)
+      `)
+      .run(
+        name.trim(),
+        mobile.trim(),
+        message.trim()
+      );
+
+    res.status(201).json({
+      success: true,
+      message: "Enquiry submitted successfully",
+      id: result.lastInsertRowid
+    });
+
+  } catch (error) {
+    console.error("ADD ENQUIRY ERROR:", error);
+
+    res.status(500).json({
+      message: "Failed to save enquiry"
+    });
+  }
+});
+
+
+// GET ENQUIRIES
+app.get("/enquiries", (req, res) => {
+  try {
+    const enquiries = db
+      .prepare(`
+        SELECT *
+        FROM enquiries
+        ORDER BY id DESC
+      `)
+      .all();
+
+    res.json(enquiries);
+
+  } catch (error) {
+    console.error("GET ENQUIRIES ERROR:", error);
+
+    res.status(500).json({
+      message: "Failed to load enquiries"
+    });
+  }
+});
+
+
+// DELETE ENQUIRY
 app.delete("/enquiries/:id", (req, res) => {
   try {
     const { id } = req.params;
 
     const result = db
-      .prepare("DELETE FROM enquiries WHERE id = ?")
+      .prepare(`
+        DELETE FROM enquiries
+        WHERE id = ?
+      `)
       .run(id);
 
     if (result.changes === 0) {
@@ -392,72 +542,212 @@ app.delete("/enquiries/:id", (req, res) => {
     }
 
     res.json({
+      success: true,
       message: "Enquiry deleted successfully"
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("DELETE ENQUIRY ERROR:", error);
 
     res.status(500).json({
       message: "Failed to delete enquiry"
     });
   }
 });
-  try {
-    const { name, mobile, message } = req.body;
 
-    if (!name || !mobile || !message) {
+
+// ==================================================
+// BOOKINGS APIs
+// ==================================================
+
+// GET ALL BOOKINGS
+app.get("/bookings", (req, res) => {
+  try {
+    const bookings = db
+      .prepare(`
+        SELECT *
+        FROM bookings
+        ORDER BY id DESC
+      `)
+      .all();
+
+    res.json(bookings);
+
+  } catch (error) {
+    console.error("GET BOOKINGS ERROR:", error);
+
+    res.status(500).json({
+      error: "Failed to fetch bookings"
+    });
+  }
+});
+
+
+// CREATE BOOKING
+app.post("/bookings", (req, res) => {
+  try {
+    const {
+      name,
+      mobile,
+      room,
+      checkin
+    } = req.body;
+
+    if (!name || !mobile || !room || !checkin) {
       return res.status(400).json({
-        message: "All fields are required"
+        error: "All fields are required"
       });
     }
 
-    const stmt = db.prepare(`
-      INSERT INTO enquiries (name, mobile, message)
-      VALUES (?, ?, ?)
-    `);
-
-    const result = stmt.run(
-      name.trim(),
-      mobile.trim(),
-      message.trim()
-    );
+    const result = db
+      .prepare(`
+        INSERT INTO bookings
+        (name, mobile, room, checkin)
+        VALUES (?, ?, ?, ?)
+      `)
+      .run(
+        name.trim(),
+        mobile.trim(),
+        room.trim(),
+        checkin
+      );
 
     res.status(201).json({
-      message: "Enquiry submitted successfully",
-      id: result.lastInsertRowid
+      message: "Booking created successfully",
+      bookingId: result.lastInsertRowid
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("CREATE BOOKING ERROR:", error);
 
     res.status(500).json({
-      message: "Failed to save enquiry"
+      error: "Failed to create booking"
     });
   }
 });
 
 
-app.get("/enquiries", (req, res) => {
+// UPDATE BOOKING STATUS
+app.put("/bookings/:id/status", (req, res) => {
   try {
-    const enquiries = db.prepare(`
-      SELECT *
-      FROM enquiries
-      ORDER BY id DESC
-    `).all();
+    const { status } = req.body;
+    const { id } = req.params;
 
-    res.json(enquiries);
+    if (
+      status !== "Pending" &&
+      status !== "Confirmed" &&
+      status !== "Cancelled"
+    ) {
+      return res.status(400).json({
+        error: "Invalid booking status"
+      });
+    }
+
+    const booking = db
+      .prepare(`
+        SELECT *
+        FROM bookings
+        WHERE id = ?
+      `)
+      .get(id);
+
+    if (!booking) {
+      return res.status(404).json({
+        error: "Booking not found"
+      });
+    }
+
+    db
+      .prepare(`
+        UPDATE bookings
+        SET status = ?
+        WHERE id = ?
+      `)
+      .run(status, id);
+
+    // CONFIRM BOOKING → OCCUPIED
+    if (status === "Confirmed") {
+      db
+        .prepare(`
+          UPDATE rooms
+          SET status = 'Occupied'
+          WHERE number = ?
+        `)
+        .run(booking.room);
+    }
+
+    // CANCEL BOOKING → AVAILABLE
+    if (status === "Cancelled") {
+      db
+        .prepare(`
+          UPDATE rooms
+          SET status = 'Available'
+          WHERE number = ?
+        `)
+        .run(booking.room);
+    }
+
+    res.json({
+      success: true,
+      message: "Booking status updated successfully"
+    });
 
   } catch (error) {
-    console.error(error);
+    console.error("UPDATE BOOKING ERROR:", error);
 
     res.status(500).json({
-      message: "Failed to load enquiries"
+      error: "Failed to update booking status"
     });
   }
 });
+
+
+// DELETE BOOKING
+app.delete("/bookings/:id", (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const result = db
+      .prepare(`
+        DELETE FROM bookings
+        WHERE id = ?
+      `)
+      .run(id);
+
+    if (result.changes === 0) {
+      return res.status(404).json({
+        error: "Booking not found"
+      });
+    }
+
+    res.json({
+      success: true,
+      message: "Booking deleted successfully"
+    });
+
+  } catch (error) {
+    console.error("DELETE BOOKING ERROR:", error);
+
+    res.status(500).json({
+      error: "Failed to delete booking"
+    });
+  }
+});
+
+
+// ==================================================
+// SERVER START
+// ==================================================
+
 app.listen(PORT, () => {
-  console.log(
-    `Server running on http://localhost:${PORT}`
-  );
+
+  console.log(`
+========================================
+ RK BOYS HOSTEL MANAGEMENT SERVER
+========================================
+ Server: http://localhost:${PORT}
+ Status: ONLINE
+========================================
+  `);
+
 });

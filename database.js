@@ -30,7 +30,17 @@ db.prepare(`
   )
 `).run();
 
-
+// BOOKINGS TABLE
+db.prepare(`
+  CREATE TABLE IF NOT EXISTS bookings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    mobile TEXT NOT NULL,
+    room TEXT NOT NULL,
+    checkin TEXT NOT NULL,
+    status TEXT DEFAULT 'Pending'
+  )
+`).run();
 // ==================================================
 // DEFAULT ROOMS
 // ==================================================
