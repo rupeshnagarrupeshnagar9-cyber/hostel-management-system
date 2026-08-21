@@ -55,11 +55,17 @@ function Student() {
   // ==========================================
 
   function handleChange(e) {
-    setStudent({
-      ...student,
-      [e.target.name]: e.target.value
-    });
+  let value = e.target.value;
+
+  if (e.target.name === "mobile") {
+    value = value.replace(/\D/g, "").slice(0, 10);
   }
+
+  setStudent({
+    ...student,
+    [e.target.name]: value
+  });
+}
 
   // ==========================================
   // UPDATE ROOM STATUS
@@ -103,7 +109,10 @@ function Student() {
   async function addStudent(e) {
     e.preventDefault();
 
-    if (!student.name || !student.mobile || !student.room) {
+    if (!student.name || !student.mobile || !student.room) if (!/^[0-9]{10}$/.test(student.mobile)) {
+  alert("Please enter a valid 10 digit mobile number");
+  return;
+} {
       alert("Please fill all fields");
       return;
     }
@@ -355,11 +364,13 @@ function Student() {
         />
 
         <input
-          name="mobile"
-          value={student.mobile}
-          onChange={handleChange}
-          placeholder="Mobile Number"
-        />
+  type="tel"
+  name="mobile"
+  value={student.mobile}
+  onChange={handleChange}
+  placeholder="Mobile Number"
+  maxLength="10"
+/>
 
         <select
           name="room"

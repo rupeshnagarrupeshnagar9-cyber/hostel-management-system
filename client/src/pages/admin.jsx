@@ -1,104 +1,55 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "./admin.css";
 
 const API = "http://localhost:5000";
 
 function Admin() {
+  const navigate = useNavigate();
+
   const [students, setStudents] = useState([]);
   const [rooms, setRooms] = useState([]);
+  const [bookings, setBookings] = useState([]);
   const [enquiries, setEnquiries] = useState([]);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadDashboard();
-  }, []);
-async function deleteEnquiry(id) {
-  const confirmDelete = window.confirm(
-    "Are you sure you want to delete this enquiry?"
-  );
+  const logout = () => {
+    localStorage.removeItem("adminLoggedIn");
+    navigate("/login");
+  };
 
-  if (!confirmDelete) return;
-
-  try {
-    const response = await fetch(
-      `${API}/enquiries/${id}`,
-      {
-        method: "DELETE"
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error("Failed to delete enquiry");
-    }
-
-    await loadDashboard();
-
-  } catch (error) {
-    console.error(error);
-    alert("Unable to delete enquiry");
-  }
-}
-  // ================= LOAD DASHBOARD =================
-
-  async function loadDashboard() {
+  const fetchData = async () => {
     try {
       const [
-        studentsResponse,
-        roomsResponse,
-        enquiriesResponse
+        studentsRes,
+        roomsRes,
+        bookingsRes,
+        enquiriesRes
       ] = await Promise.all([
         fetch(`${API}/students`),
         fetch(`${API}/rooms`),
+        fetch(`${API}/bookings`),
         fetch(`${API}/enquiries`)
       ]);
 
-      const studentsData = await studentsResponse.json();
-      const roomsData = await roomsResponse.json();
-      const enquiriesData = await enquiriesResponse.json();
-
-      setStudents(studentsData);
-      setRooms(roomsData);
-      setEnquiries(enquiriesData);
+      setStudents(await studentsRes.json());
+      setRooms(await roomsRes.json());
+      setBookings(await bookingsRes.json());
+      setEnquiries(await enquiriesRes.json());
 
     } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
+      console.error("Failed to fetch admin data:", error);
     }
-  }
+  };
 
-  // ================= DELETE STUDENT =================
+  useEffect(() => {
+    fetchData();
+  }, []);
 
-  async function deleteStudent(id) {
-    const confirmDelete = window.confirm(
-      "Are you sure you want to delete this student?"
-    );
+  // ==================================================
+  // STUDENT ACTIONS
+  // ==================================================
 
-    if (!confirmDelete) return;
-
-    try {
-      const response = await fetch(
-        `${API}/students/${id}`,
-        {
-          method: "DELETE"
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to delete student");
-      }
-
-      await loadDashboard();
-
-    } catch (error) {
-      console.error(error);
-      alert("Unable to delete student");
-    }
-  }
-
-  // ================= EDIT STUDENT =================
-
-  async function editStudent(student) {
+  const editStudent = async (student) => {
     const name = window.prompt(
       "Enter student name:",
       student.name
@@ -120,12 +71,8 @@ async function deleteEnquiry(id) {
 
     if (room === null) return;
 
-    if (
-      !name.trim() ||
-      !mobile.trim() ||
-      !room.trim()
-    ) {
-      alert("Please fill all fields");
+    if (!name.trim() || !mobile.trim() || !room.trim()) {
+      alert("All fields are required.");
       return;
     }
 
@@ -149,52 +96,308 @@ async function deleteEnquiry(id) {
         throw new Error("Failed to update student");
       }
 
-      await loadDashboard();
+      alert("Student updated successfully.");
+
+      fetchData();
 
     } catch (error) {
-      console.error(error);
-      alert("Unable to update student");
+      console.error("Edit student error:", error);
+      alert("Failed to update student.");
     }
-  }
+  };
 
-  // ================= ROOM STATUS =================
 
-  async function toggleRoomStatus(room) {
-    const newStatus =
-      room.status === "Occupied"
-        ? "Available"
-        : "Occupied";
+  const deleteStudent = async (id) => {
+    const confirmDelete = window.confirm(
+      "Are you sure you want to delete this student?"
+    );
+
+    if (!confirmDelete) return;
 
     try {
       const response = await fetch(
-        `${API}/rooms/${room.id}/status`,
+        `${API}/students/${id}`,
         {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            status: newStatus
-          })
+          method: "DELETE"
         }
       );
 
       if (!response.ok) {
-        throw new Error("Failed to update room");
+        throw new Error("Failed to delete student");
       }
 
-      await loadDashboard();
+      fetchData();
 
     } catch (error) {
-      console.error(error);
-      alert("Unable to update room status");
+      console.error("Delete student error:", error);
+      alert("Failed to delete student.");
     }
-  }
+  };
 
-  // ================= STATISTICS =================
+{/* ==================================================
+    ROOMS
+================================================== */}
+
+<div className="admin-section">
+
+  <div className="section-header">
+
+    <div>
+      <h2>🏠 Room Management</h2>
+
+      <p>
+        Monitor and manage hostel room status.
+      </p>
+    </div>
+
+    <button
+      onClick={fetchData}
+      className="refresh-btn"
+    >
+      🔄 Refresh
+    </button>
+
+  </div>
+
+
+  {rooms.length === 0 ? (
+
+    <div className="empty-bookings">
+
+      <h3>No rooms found</h3>
+
+      <p>
+        Hostel rooms will appear here.
+      </p>
+
+    </div>
+
+  ) : (
+
+    <div className="bookings-table-wrapper">
+
+      <table className="bookings-table">
+
+        <thead>
+
+          <tr>
+            <th>ID</th>
+            <th>Room</th>
+            <th>Type</th>
+            <th>Capacity</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+
+        </thead>
+
+
+        <tbody>
+
+          {rooms.map((room) => (
+
+            <tr key={room.id}>
+
+              <td>
+                #{room.id}
+              </td>
+
+              <td>
+                <strong>
+                  Room {room.number}
+                </strong>
+              </td>
+
+              <td>
+                {room.type}
+              </td>
+
+              <td>
+                {room.capacity}
+              </td>
+
+              <td>
+
+                <span
+                  className={`booking-status ${
+                    room.status === "Available"
+                      ? "confirmed"
+                      : "cancelled"
+                  }`}
+                >
+                  {room.status}
+                </span>
+
+              </td>
+
+              <td>
+
+                <button
+                  className={
+                    room.status === "Available"
+                      ? "cancel-btn"
+                      : "confirm-btn"
+                  }
+                  onClick={async () => {
+
+                    const newStatus =
+                      room.status === "Available"
+                        ? "Occupied"
+                        : "Available";
+
+                    try {
+
+                      const response = await fetch(
+                        `${API}/rooms/${room.id}/status`,
+                        {
+                          method: "PUT",
+                          headers: {
+                            "Content-Type":
+                              "application/json"
+                          },
+                          body: JSON.stringify({
+                            status: newStatus
+                          })
+                        }
+                      );
+
+                      if (!response.ok) {
+                        throw new Error(
+                          "Failed to update room"
+                        );
+                      }
+
+                      fetchData();
+
+                    } catch (error) {
+
+                      console.error(
+                        "Room status error:",
+                        error
+                      );
+
+                      alert(
+                        "Failed to update room status."
+                      );
+                    }
+
+                  }}
+                >
+
+                  {room.status === "Available"
+                    ? "🔴 Mark Occupied"
+                    : "🟢 Mark Available"}
+
+                </button>
+
+              </td>
+
+            </tr>
+
+          ))}
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  )}
+
+</div>
+  // ==================================================
+  // BOOKING ACTIONS
+  // ==================================================
+
+  const confirmBooking = async (id) => {
+    try {
+      await fetch(`${API}/bookings/${id}/status`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          status: "Confirmed"
+        })
+      });
+
+      fetchData();
+
+    } catch (error) {
+      console.error("Confirm booking error:", error);
+    }
+  };
+
+
+  const cancelBooking = async (id) => {
+    try {
+      await fetch(`${API}/bookings/${id}/status`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          status: "Cancelled"
+        })
+      });
+
+      fetchData();
+
+    } catch (error) {
+      console.error("Cancel booking error:", error);
+    }
+  };
+
+
+  const deleteBooking = async (id) => {
+    const confirmDelete = window.confirm(
+      "Are you sure you want to delete this booking?"
+    );
+
+    if (!confirmDelete) return;
+
+    try {
+      await fetch(`${API}/bookings/${id}`, {
+        method: "DELETE"
+      });
+
+      fetchData();
+
+    } catch (error) {
+      console.error("Delete booking error:", error);
+    }
+  };
+
+
+  // ==================================================
+  // ENQUIRY ACTION
+  // ==================================================
+
+  const deleteEnquiry = async (id) => {
+    const confirmDelete = window.confirm(
+      "Are you sure you want to delete this enquiry?"
+    );
+
+    if (!confirmDelete) return;
+
+    try {
+      await fetch(`${API}/enquiries/${id}`, {
+        method: "DELETE"
+      });
+
+      fetchData();
+
+    } catch (error) {
+      console.error("Delete enquiry error:", error);
+    }
+  };
+
+
+  // ==================================================
+  // STATISTICS
+  // ==================================================
 
   const totalStudents = students.length;
-
   const totalRooms = rooms.length;
 
   const availableRooms = rooms.filter(
@@ -205,8 +408,6 @@ async function deleteEnquiry(id) {
     (room) => room.status === "Occupied"
   ).length;
 
-  const totalEnquiries = enquiries.length;
-
   const occupancy =
     totalRooms > 0
       ? Math.round(
@@ -214,385 +415,166 @@ async function deleteEnquiry(id) {
         )
       : 0;
 
-  // ================= LOADING =================
+  const pendingBookings = bookings.filter(
+    (booking) => booking.status === "Pending"
+  ).length;
 
-  if (loading) {
-    return (
-      <div className="admin-page">
+  const confirmedBookings = bookings.filter(
+    (booking) => booking.status === "Confirmed"
+  ).length;
 
-        <div className="admin-loading">
-
-          <div>👨‍💼</div>
-
-          <h2>
-            Loading Dashboard...
-          </h2>
-
-          <p>
-            Please wait...
-          </p>
-
-        </div>
-
-      </div>
-    );
-  }
 
   return (
     <div className="admin-page">
 
-      {/* ================= HEADER ================= */}
+      {/* ==================================================
+          HEADER
+      ================================================== */}
 
       <div className="admin-header">
 
         <div>
-
-          <span className="admin-label">
-            HOSTEL MANAGEMENT
-          </span>
-
-          <h1>
-            👨‍💼 Admin Dashboard
-          </h1>
+          <h1>👨‍💼 Admin Dashboard</h1>
 
           <p>
-            Monitor students, rooms and hostel
-            activity from one place.
+            Manage your hostel system from one place.
           </p>
-
         </div>
+
 
         <div className="admin-header-actions">
 
-          <button
-            className="admin-refresh"
-            onClick={loadDashboard}
-          >
-            🔄 Refresh
-          </button>
-
-          <div className="admin-live">
-
-            <span>●</span>
-
-            System Online
-
+          <div className="system-status">
+            🟢 System Online
           </div>
+
+          <button
+            className="logout-btn"
+            onClick={logout}
+          >
+            🚪 Logout
+          </button>
 
         </div>
 
       </div>
 
 
-      {/* ================= STAT CARDS ================= */}
+      {/* ==================================================
+          STATS
+      ================================================== */}
 
       <div className="admin-stats">
 
-        <div className="admin-card blue">
-
-          <div className="admin-card-icon">
-            👨‍🎓
-          </div>
-
-          <div>
-
-            <span>
-              Total Students
-            </span>
-
-            <strong>
-              {totalStudents}
-            </strong>
-
-          </div>
-
+        <div className="stat-card">
+          <h3>Students</h3>
+          <strong>{totalStudents}</strong>
         </div>
 
-
-        <div className="admin-card purple">
-
-          <div className="admin-card-icon">
-            🏨
-          </div>
-
-          <div>
-
-            <span>
-              Total Rooms
-            </span>
-
-            <strong>
-              {totalRooms}
-            </strong>
-
-          </div>
-
+        <div className="stat-card">
+          <h3>Total Rooms</h3>
+          <strong>{totalRooms}</strong>
         </div>
 
-
-        <div className="admin-card green">
-
-          <div className="admin-card-icon">
-            🟢
-          </div>
-
-          <div>
-
-            <span>
-              Available Rooms
-            </span>
-
-            <strong>
-              {availableRooms}
-            </strong>
-
-          </div>
-
+        <div className="stat-card">
+          <h3>Available</h3>
+          <strong>{availableRooms}</strong>
         </div>
 
+        <div className="stat-card">
+          <h3>Occupied</h3>
+          <strong>{occupiedRooms}</strong>
+        </div>
 
-        <div className="admin-card red">
+        <div className="stat-card">
+          <h3>Occupancy</h3>
+          <strong>{occupancy}%</strong>
+        </div>
 
-          <div className="admin-card-icon">
-            🔴
-          </div>
+        <div className="stat-card">
+          <h3>Bookings</h3>
+          <strong>{bookings.length}</strong>
+        </div>
 
-          <div>
-
-            <span>
-              Occupied Rooms
-            </span>
-
-            <strong>
-              {occupiedRooms}
-            </strong>
-
-          </div>
-
+        <div className="stat-card">
+          <h3>Enquiries</h3>
+          <strong>{enquiries.length}</strong>
         </div>
 
       </div>
 
 
-      {/* ================= MAIN GRID ================= */}
+      {/* ==================================================
+          BOOKING SUMMARY
+      ================================================== */}
 
-      <div className="admin-main-grid">
+      <div className="booking-summary">
 
-        {/* OCCUPANCY */}
-
-        <div className="admin-section occupancy-section">
-
-          <div className="section-heading">
-
-            <div>
-
-              <h2>
-                📊 Room Occupancy
-              </h2>
-
-              <p>
-                Current hostel room status
-              </p>
-
-            </div>
-
-            <strong>
-              {occupancy}%
-            </strong>
-
-          </div>
-
-
-          <div className="progress-track">
-
-            <div
-              className="progress-fill"
-              style={{
-                width: `${occupancy}%`
-              }}
-            />
-
-          </div>
-
-
-          <div className="occupancy-details">
-
-            <div>
-
-              <span className="dot green-dot"></span>
-
-              Available
-
-              <strong>
-                {availableRooms}
-              </strong>
-
-            </div>
-
-
-            <div>
-
-              <span className="dot red-dot"></span>
-
-              Occupied
-
-              <strong>
-                {occupiedRooms}
-              </strong>
-
-            </div>
-
-          </div>
-
+        <div>
+          <span>Pending Bookings</span>
+          <strong>{pendingBookings}</strong>
         </div>
 
-
-        {/* QUICK SUMMARY */}
-
-        <div className="admin-section summary-section">
-
-          <h2>
-            ⚡ Quick Summary
-          </h2>
-
-          <div className="summary-item">
-
-            <span>
-              👨‍🎓 Registered Students
-            </span>
-
-            <strong>
-              {totalStudents}
-            </strong>
-
-          </div>
-
-
-          <div className="summary-item">
-
-            <span>
-              🏨 Total Rooms
-            </span>
-
-            <strong>
-              {totalRooms}
-            </strong>
-
-          </div>
-
-
-          <div className="summary-item">
-
-            <span>
-              🟢 Free Rooms
-            </span>
-
-            <strong>
-              {availableRooms}
-            </strong>
-
-          </div>
-
-
-          <div className="summary-item">
-
-            <span>
-              🔴 Booked Rooms
-            </span>
-
-            <strong>
-              {occupiedRooms}
-            </strong>
-
-          </div>
-
-
-          <div className="summary-item">
-
-            <span>
-              📩 Enquiries
-            </span>
-
-            <strong>
-              {totalEnquiries}
-            </strong>
-
-          </div>
-
+        <div>
+          <span>Confirmed Bookings</span>
+          <strong>{confirmedBookings}</strong>
         </div>
 
       </div>
 
 
-      {/* ================= RECENT STUDENTS ================= */}
+      {/* ==================================================
+          STUDENTS
+      ================================================== */}
 
-      <div className="admin-section recent-section">
+      <div className="admin-section">
 
-        <div className="section-heading">
+        <div className="section-header">
 
           <div>
-
-            <h2>
-              👥 Recent Students
-            </h2>
+            <h2>👨‍🎓 Students</h2>
 
             <p>
-              Latest registered hostel students
+              Manage registered hostel students.
             </p>
-
           </div>
+
+          <button
+            onClick={fetchData}
+            className="refresh-btn"
+          >
+            🔄 Refresh
+          </button>
 
         </div>
 
 
         {students.length === 0 ? (
 
-          <div className="empty-admin">
+          <div className="empty-bookings">
 
-            <div>
-              👨‍🎓
-            </div>
-
-            <h3>
-              No Students Yet
-            </h3>
+            <h3>No students found</h3>
 
             <p>
-              Students will appear here after registration.
+              Registered students will appear here.
             </p>
 
           </div>
 
         ) : (
 
-          <div className="student-table-wrapper">
+          <div className="bookings-table-wrapper">
 
-            <table className="admin-table">
+            <table className="bookings-table">
 
               <thead>
 
                 <tr>
-
-                  <th>
-                    ID
-                  </th>
-
-                  <th>
-                    Name
-                  </th>
-
-                  <th>
-                    Mobile
-                  </th>
-
-                  <th>
-                    Room
-                  </th>
-
-                  <th>
-                    Action
-                  </th>
-
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Mobile</th>
+                  <th>Room</th>
+                  <th>Actions</th>
                 </tr>
 
               </thead>
@@ -600,64 +582,53 @@ async function deleteEnquiry(id) {
 
               <tbody>
 
-                {students
-                  .slice(0, 5)
-                  .map((student) => (
+                {students.map((student) => (
 
                   <tr key={student.id}>
 
                     <td>
-
-                      <span className="student-id">
-                        #{student.id}
-                      </span>
-
+                      #{student.id}
                     </td>
 
-
                     <td>
-
                       <strong>
                         {student.name}
                       </strong>
-
                     </td>
-
 
                     <td>
                       {student.mobile}
                     </td>
 
-
                     <td>
-
-                      <span className="room-tag">
-                        Room {student.room}
-                      </span>
-
+                      Room {student.room}
                     </td>
 
-
                     <td>
 
-                      <button
-                        className="admin-edit"
-                        onClick={() =>
-                          editStudent(student)
-                        }
-                      >
-                        ✏️ Edit
-                      </button>
+                      <div className="booking-actions">
 
+                        <button
+                          className="confirm-btn"
+                          onClick={() =>
+                            editStudent(student)
+                          }
+                        >
+                          ✏️ Edit
+                        </button>
 
-                      <button
-                        className="admin-delete"
-                        onClick={() =>
-                          deleteStudent(student.id)
-                        }
-                      >
-                        🗑️ Delete
-                      </button>
+                        <button
+                          className="delete-btn"
+                          onClick={() =>
+                            deleteStudent(
+                              student.id
+                            )
+                          }
+                        >
+                          🗑 Delete
+                        </button>
+
+                      </div>
 
                     </td>
 
@@ -676,172 +647,264 @@ async function deleteEnquiry(id) {
       </div>
 
 
-      {/* ================= ROOM OVERVIEW ================= */}
+      {/* ==================================================
+          BOOKINGS
+      ================================================== */}
 
       <div className="admin-section">
 
-        <div className="section-heading">
+        <div className="section-header">
 
           <div>
-
-            <h2>
-              🏠 Room Overview
-            </h2>
+            <h2>📋 Room Bookings</h2>
 
             <p>
-              Live status of all hostel rooms
+              Manage customer room booking requests.
             </p>
-
           </div>
 
-        </div>
-
-
-        <div className="admin-room-grid">
-
-          {rooms.map((room) => (
-
-            <div
-              key={room.id}
-              className={
-                room.status === "Occupied"
-                  ? "admin-room occupied-room"
-                  : "admin-room available-room"
-              }
-            >
-
-              <div className="admin-room-top">
-
-                <strong>
-                  Room {room.number}
-                </strong>
-
-                <span>
-                  {room.status}
-                </span>
-
-              </div>
-
-
-              <h3>
-                {room.type} Room
-              </h3>
-
-
-              <p>
-                👥 Capacity: {room.capacity}
-              </p>
-
-
-              <button
-                className={
-                  room.status === "Occupied"
-                    ? "room-status-btn available-btn"
-                    : "room-status-btn occupied-btn"
-                }
-                onClick={() =>
-                  toggleRoomStatus(room)
-                }
-              >
-
-                {room.status === "Occupied"
-                  ? "🟢 Mark Available"
-                  : "🔴 Mark Occupied"}
-
-              </button>
-
-            </div>
-
-          ))}
+          <button
+            onClick={fetchData}
+            className="refresh-btn"
+          >
+            🔄 Refresh
+          </button>
 
         </div>
 
-      </div>
 
+        {bookings.length === 0 ? (
 
-      {/* ================= ENQUIRIES ================= */}
+          <div className="empty-bookings">
 
-      <div className="admin-section enquiry-admin-section">
-
-        <div className="section-heading">
-
-          <div>
-
-            <h2>
-              📩 Recent Enquiries
-            </h2>
+            <h3>No bookings yet</h3>
 
             <p>
-              Messages received from the Contact page
-            </p>
-
-          </div>
-
-          <strong>
-            {totalEnquiries}
-          </strong>
-
-        </div>
-
-
-        {enquiries.length === 0 ? (
-
-          <div className="empty-admin">
-
-            <div>
-              📩
-            </div>
-
-            <h3>
-              No Enquiries Yet
-            </h3>
-
-            <p>
-              Contact form enquiries will appear here.
+              New room bookings will appear here.
             </p>
 
           </div>
 
         ) : (
 
-          <div className="enquiry-list">
+          <div className="bookings-table-wrapper">
 
-            {enquiries.slice(0, 10).map((enquiry) => (
+            <table className="bookings-table">
+
+              <thead>
+
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Mobile</th>
+                  <th>Room</th>
+                  <th>Check-in</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+
+              </thead>
+
+
+              <tbody>
+
+                {bookings.map((booking) => (
+
+                  <tr key={booking.id}>
+
+                    <td>
+                      #{booking.id}
+                    </td>
+
+                    <td>
+                      {booking.name}
+                    </td>
+
+                    <td>
+                      {booking.mobile}
+                    </td>
+
+                    <td>
+                      <strong>
+                        Room {booking.room}
+                      </strong>
+                    </td>
+
+                    <td>
+                      {booking.checkin}
+                    </td>
+
+                    <td>
+
+                      <span
+                        className={`booking-status ${
+                          booking.status
+                            ? booking.status.toLowerCase()
+                            : "pending"
+                        }`}
+                      >
+                        {booking.status || "Pending"}
+                      </span>
+
+                    </td>
+
+                    <td>
+
+                      <div className="booking-actions">
+
+                        {booking.status === "Pending" && (
+                          <>
+                            <button
+                              className="confirm-btn"
+                              onClick={() =>
+                                confirmBooking(
+                                  booking.id
+                                )
+                              }
+                            >
+                              ✓ Confirm
+                            </button>
+
+                            <button
+                              className="cancel-btn"
+                              onClick={() =>
+                                cancelBooking(
+                                  booking.id
+                                )
+                              }
+                            >
+                              ✕ Cancel
+                            </button>
+                          </>
+                        )}
+
+                        <button
+                          className="delete-btn"
+                          onClick={() =>
+                            deleteBooking(
+                              booking.id
+                            )
+                          }
+                        >
+                          🗑 Delete
+                        </button>
+
+                      </div>
+
+                    </td>
+
+                  </tr>
+
+                ))}
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        )}
+
+      </div>
+
+
+      {/* ==================================================
+          CUSTOMER ENQUIRIES
+      ================================================== */}
+
+      <div className="admin-section">
+
+        <div className="section-header">
+
+          <div>
+            <h2>📩 Customer Enquiries</h2>
+
+            <p>
+              Messages received from hostel visitors.
+            </p>
+          </div>
+
+          <button
+            onClick={fetchData}
+            className="refresh-btn"
+          >
+            🔄 Refresh
+          </button>
+
+        </div>
+
+
+        {enquiries.length === 0 ? (
+
+          <div className="empty-bookings">
+
+            <h3>No enquiries yet</h3>
+
+            <p>
+              Customer messages will appear here.
+            </p>
+
+          </div>
+
+        ) : (
+
+          <div className="enquiries-grid">
+
+            {enquiries.map((enquiry) => (
 
               <div
-                className="enquiry-item"
+                className="enquiry-card"
                 key={enquiry.id}
               >
-<button
-  className="admin-delete enquiry-delete"
-  onClick={() => deleteEnquiry(enquiry.id)}
->
-  🗑️ Delete
-</button>
+
                 <div className="enquiry-top">
 
                   <div>
 
                     <h3>
-                      👤 {enquiry.name}
+                      {enquiry.name}
                     </h3>
 
-                    <span>
+                    <p>
                       📱 {enquiry.mobile}
-                    </span>
+                    </p>
 
                   </div>
 
-                  <small>
-                    {enquiry.created_at}
-                  </small>
+                  <span className="enquiry-id">
+                    #{enquiry.id}
+                  </span>
 
                 </div>
 
 
-                <p>
-                  {enquiry.message}
-                </p>
+                <div className="enquiry-message">
+
+                  <p>
+                    {enquiry.message}
+                  </p>
+
+                </div>
+
+
+                <div className="enquiry-footer">
+
+                  <span>
+                    📩 Customer Enquiry
+                  </span>
+
+                  <button
+                    className="delete-btn"
+                    onClick={() =>
+                      deleteEnquiry(
+                        enquiry.id
+                      )
+                    }
+                  >
+                    🗑 Delete
+                  </button>
+
+                </div>
 
               </div>
 

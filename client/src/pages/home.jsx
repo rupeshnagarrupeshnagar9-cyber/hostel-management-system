@@ -1,7 +1,40 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "./home.css";
 
+const API = "http://localhost:5000";
+
 function Home() {
+  const [rooms, setRooms] = useState([]);
+
+  useEffect(() => {
+    loadRooms();
+  }, []);
+
+  async function loadRooms() {
+    try {
+      const response = await fetch(`${API}/rooms`);
+
+      if (!response.ok) {
+        throw new Error("Failed to load rooms");
+      }
+
+      const data = await response.json();
+      setRooms(data);
+    } catch (error) {
+      console.error("Home rooms error:", error);
+    }
+  }
+
+  const availableRooms = rooms.filter(
+    (room) => room.status === "Available"
+  );
+
+  const displayRooms =
+    availableRooms.length > 0
+      ? availableRooms.slice(0, 3)
+      : rooms.slice(0, 3);
+
   return (
     <div className="home-page">
 
@@ -10,23 +43,48 @@ function Home() {
       <nav className="home-nav">
 
         <Link to="/" className="brand">
-          <div className="brand-icon">H</div>
+
+          <div className="brand-icon">
+            H
+          </div>
 
           <div>
             <strong>HostelHub</strong>
             <span>SMART LIVING</span>
           </div>
+
         </Link>
 
+
         <div className="nav-links">
-          <Link to="/">Home</Link>
-          <Link to="/rooms">Rooms</Link>
-          <Link to="/student">Students</Link>
-          <Link to="/admin">Admin</Link>
-          <Link to="/contact">Contact</Link>
+
+          <Link to="/">
+            Home
+          </Link>
+
+          <Link to="/rooms">
+            Rooms
+          </Link>
+
+          <Link to="/student">
+            Students
+          </Link>
+
+          <Link to="/admin">
+            Admin
+          </Link>
+
+          <Link to="/contact">
+            Contact
+          </Link>
+
         </div>
 
-        <Link to="/rooms" className="nav-button">
+
+        <Link
+          to="/rooms"
+          className="nav-button"
+        >
           Book a Room
           <span>↗</span>
         </Link>
@@ -41,21 +99,34 @@ function Home() {
         <div className="hero-content">
 
           <div className="hero-badge">
+
             <span className="badge-dot"></span>
+
             SMART HOSTEL MANAGEMENT
+
           </div>
 
+
           <h1>
+
             A Better Way
             <br />
-            <span>To Live & Manage.</span>
+
+            <span>
+              To Live & Manage.
+            </span>
+
           </h1>
 
+
           <p className="hero-description">
+
             Discover comfortable accommodation and manage
             your hostel experience through one simple,
             modern digital platform.
+
           </p>
+
 
           <div className="hero-buttons">
 
@@ -67,6 +138,7 @@ function Home() {
               <span>↗</span>
             </Link>
 
+
             <Link
               to="/contact"
               className="secondary-button"
@@ -76,25 +148,45 @@ function Home() {
 
           </div>
 
+
           <div className="hero-trust">
 
             <div className="trust-item">
+
               <strong>24/7</strong>
-              <span>Management</span>
+
+              <span>
+                Management
+              </span>
+
             </div>
+
 
             <div className="trust-line"></div>
 
+
             <div className="trust-item">
+
               <strong>100%</strong>
-              <span>Digital</span>
+
+              <span>
+                Digital
+              </span>
+
             </div>
+
 
             <div className="trust-line"></div>
 
+
             <div className="trust-item">
+
               <strong>Easy</strong>
-              <span>Booking</span>
+
+              <span>
+                Booking
+              </span>
+
             </div>
 
           </div>
@@ -108,11 +200,13 @@ function Home() {
 
           <div className="hero-glow"></div>
 
+
           <div className="hero-dashboard">
 
             <div className="dashboard-top">
 
               <div>
+
                 <span className="dashboard-label">
                   HOSTEL OVERVIEW
                 </span>
@@ -120,11 +214,16 @@ function Home() {
                 <h3>
                   Welcome Home
                 </h3>
+
               </div>
 
+
               <div className="online-status">
+
                 <span></span>
+
                 Live
+
               </div>
 
             </div>
@@ -137,8 +236,15 @@ function Home() {
               </div>
 
               <div>
-                <span>Smart Management</span>
-                <strong>Everything in one place.</strong>
+
+                <span>
+                  Smart Management
+                </span>
+
+                <strong>
+                  Everything in one place.
+                </strong>
+
               </div>
 
             </div>
@@ -147,15 +253,36 @@ function Home() {
             <div className="dashboard-stats">
 
               <div className="dashboard-stat">
-                <span>ROOMS</span>
-                <strong>08</strong>
-                <small>Available & occupied</small>
+
+                <span>
+                  ROOMS
+                </span>
+
+                <strong>
+                  {rooms.length || "08"}
+                </strong>
+
+                <small>
+                  Available & occupied
+                </small>
+
               </div>
 
+
               <div className="dashboard-stat">
-                <span>BOOKING</span>
-                <strong>24/7</strong>
-                <small>Online access</small>
+
+                <span>
+                  BOOKING
+                </span>
+
+                <strong>
+                  24/7
+                </strong>
+
+                <small>
+                  Online access
+                </small>
+
               </div>
 
             </div>
@@ -163,34 +290,69 @@ function Home() {
 
             <div className="dashboard-bottom">
 
-              <span>Management System</span>
+              <span>
+                Management System
+              </span>
+
 
               <div className="mini-bars">
+
                 <i></i>
                 <i></i>
                 <i></i>
                 <i></i>
                 <i></i>
+
               </div>
 
             </div>
 
           </div>
 
+
+          {/* FLOATING CARD */}
+
           <div className="floating-card floating-one">
-            <span className="floating-icon">✓</span>
+
+            <span className="floating-icon">
+              ✓
+            </span>
+
             <div>
-              <strong>Easy Booking</strong>
-              <small>Quick & simple</small>
+
+              <strong>
+                Easy Booking
+              </strong>
+
+              <small>
+                Quick & simple
+              </small>
+
             </div>
+
           </div>
 
+
+          {/* FLOATING CARD */}
+
           <div className="floating-card floating-two">
-            <span className="floating-icon">⌂</span>
+
+            <span className="floating-icon">
+              ⌂
+            </span>
+
             <div>
-              <strong>Comfort First</strong>
-              <small>Built for students</small>
+
+              <strong>
+                Comfort First
+              </strong>
+
+              <small>
+                Built for students
+              </small>
+
             </div>
+
           </div>
 
         </div>
@@ -208,21 +370,31 @@ function Home() {
             WHY HOSTELHUB
           </span>
 
+
           <h2>
+
             Everything You Need.
             <br />
-            <span>Nothing You Don't.</span>
+
+            <span>
+              Nothing You Don't.
+            </span>
+
           </h2>
 
+
           <p>
+
             A clean and powerful system designed to make
             everyday hostel management effortless.
+
           </p>
 
         </div>
 
 
         <div className="feature-grid">
+
 
           <div className="feature-card feature-large">
 
@@ -244,7 +416,8 @@ function Home() {
             </p>
 
             <Link to="/student">
-              Manage Students <span>↗</span>
+              Manage Students
+              <span>↗</span>
             </Link>
 
           </div>
@@ -270,7 +443,8 @@ function Home() {
             </p>
 
             <Link to="/rooms">
-              Explore Rooms <span>↗</span>
+              Explore Rooms
+              <span>↗</span>
             </Link>
 
           </div>
@@ -296,7 +470,8 @@ function Home() {
             </p>
 
             <Link to="/admin">
-              Open Dashboard <span>↗</span>
+              Open Dashboard
+              <span>↗</span>
             </Link>
 
           </div>
@@ -322,7 +497,8 @@ function Home() {
             </p>
 
             <Link to="/contact">
-              Contact Us <span>↗</span>
+              Contact Us
+              <span>↗</span>
             </Link>
 
           </div>
@@ -342,17 +518,27 @@ function Home() {
             ACCOMMODATION
           </span>
 
+
           <h2>
+
             Find a Space
             <br />
-            <span>That Feels Like Home.</span>
+
+            <span>
+              That Feels Like Home.
+            </span>
+
           </h2>
 
+
           <p>
+
             Choose the room that fits your needs.
             From private spaces to shared accommodation,
             we make booking simple.
+
           </p>
+
 
           <Link
             to="/rooms"
@@ -367,91 +553,237 @@ function Home() {
 
         <div className="room-types">
 
-          <div className="room-type-card">
+          {displayRooms.length > 0 ? (
 
-            <div className="room-card-top">
-              <span>01</span>
-              <b>PRIVATE</b>
-            </div>
+            displayRooms.map((room, index) => (
 
-            <div className="bed-visual single-bed">
-              <span></span>
-            </div>
+              <div
+                className={
+                  index === 1
+                    ? "room-type-card featured-room"
+                    : "room-type-card"
+                }
+                key={room.id}
+              >
 
-            <h3>
-              Single Room
-            </h3>
+                <div className="room-card-top">
 
-            <p>
-              Private and peaceful accommodation
-              for one student.
-            </p>
+                  <span>
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
 
-            <div className="room-card-bottom">
-              <span>1 Student</span>
-              <Link to="/rooms">View →</Link>
-            </div>
+                  <b>
+                    {room.status === "Available"
+                      ? "AVAILABLE"
+                      : "OCCUPIED"}
+                  </b>
 
-          </div>
-
-
-          <div className="room-type-card featured-room">
-
-            <div className="room-card-top">
-              <span>02</span>
-              <b>POPULAR</b>
-            </div>
-
-            <div className="bed-visual double-bed">
-              <span></span>
-              <span></span>
-            </div>
-
-            <h3>
-              Double Room
-            </h3>
-
-            <p>
-              Comfortable shared accommodation
-              for two students.
-            </p>
-
-            <div className="room-card-bottom">
-              <span>2 Students</span>
-              <Link to="/rooms">View →</Link>
-            </div>
-
-          </div>
+                </div>
 
 
-          <div className="room-type-card">
+                <div
+                  className={
+                    room.capacity === 1
+                      ? "bed-visual single-bed"
+                      : room.capacity === 2
+                      ? "bed-visual double-bed"
+                      : "bed-visual triple-bed"
+                  }
+                >
 
-            <div className="room-card-top">
-              <span>03</span>
-              <b>SHARED</b>
-            </div>
+                  {Array.from(
+                    {
+                      length: Math.min(room.capacity || 1, 3)
+                    },
+                    (_, bedIndex) => (
+                      <span key={bedIndex}></span>
+                    )
+                  )}
 
-            <div className="bed-visual triple-bed">
-              <span></span>
-              <span></span>
-              <span></span>
-            </div>
+                </div>
 
-            <h3>
-              Triple Room
-            </h3>
 
-            <p>
-              Spacious shared accommodation
-              for three students.
-            </p>
+                <h3>
+                  {room.type} Room
+                </h3>
 
-            <div className="room-card-bottom">
-              <span>3 Students</span>
-              <Link to="/rooms">View →</Link>
-            </div>
 
-          </div>
+                <p>
+                  Comfortable hostel accommodation
+                  for {room.capacity}{" "}
+                  {room.capacity === 1
+                    ? "student"
+                    : "students"}.
+                </p>
+
+
+                <div className="room-card-bottom">
+
+                  <span>
+                    {room.status}
+                  </span>
+
+                  <Link to="/rooms">
+                    View →
+                  </Link>
+
+                </div>
+
+              </div>
+
+            ))
+
+          ) : (
+
+            <>
+
+              <div className="room-type-card">
+
+                <div className="room-card-top">
+
+                  <span>
+                    01
+                  </span>
+
+                  <b>
+                    PRIVATE
+                  </b>
+
+                </div>
+
+
+                <div className="bed-visual single-bed">
+                  <span></span>
+                </div>
+
+
+                <h3>
+                  Single Room
+                </h3>
+
+
+                <p>
+                  Private and peaceful accommodation
+                  for one student.
+                </p>
+
+
+                <div className="room-card-bottom">
+
+                  <span>
+                    1 Student
+                  </span>
+
+                  <Link to="/rooms">
+                    View →
+                  </Link>
+
+                </div>
+
+              </div>
+
+
+              <div className="room-type-card featured-room">
+
+                <div className="room-card-top">
+
+                  <span>
+                    02
+                  </span>
+
+                  <b>
+                    POPULAR
+                  </b>
+
+                </div>
+
+
+                <div className="bed-visual double-bed">
+
+                  <span></span>
+                  <span></span>
+
+                </div>
+
+
+                <h3>
+                  Double Room
+                </h3>
+
+
+                <p>
+                  Comfortable shared accommodation
+                  for two students.
+                </p>
+
+
+                <div className="room-card-bottom">
+
+                  <span>
+                    2 Students
+                  </span>
+
+                  <Link to="/rooms">
+                    View →
+                  </Link>
+
+                </div>
+
+              </div>
+
+
+              <div className="room-type-card">
+
+                <div className="room-card-top">
+
+                  <span>
+                    03
+                  </span>
+
+                  <b>
+                    SHARED
+                  </b>
+
+                </div>
+
+
+                <div className="bed-visual triple-bed">
+
+                  <span></span>
+                  <span></span>
+                  <span></span>
+
+                </div>
+
+
+                <h3>
+                  Triple Room
+                </h3>
+
+
+                <p>
+                  Spacious shared accommodation
+                  for three students.
+                </p>
+
+
+                <div className="room-card-bottom">
+
+                  <span>
+                    3 Students
+                  </span>
+
+                  <Link to="/rooms">
+                    View →
+                  </Link>
+
+                </div>
+
+              </div>
+
+            </>
+
+          )}
 
         </div>
 
@@ -468,10 +800,16 @@ function Home() {
             SIMPLE PROCESS
           </span>
 
+
           <h2>
+
             From Search to Stay
             <br />
-            <span>In Just a Few Steps.</span>
+
+            <span>
+              In Just a Few Steps.
+            </span>
+
           </h2>
 
         </div>
@@ -479,16 +817,24 @@ function Home() {
 
         <div className="process-grid">
 
+
           <div className="process-item">
 
-            <span>01</span>
+            <span>
+              01
+            </span>
 
             <div>
-              <h3>Explore Rooms</h3>
+
+              <h3>
+                Explore Rooms
+              </h3>
+
               <p>
                 Check available room types and
                 find the right accommodation.
               </p>
+
             </div>
 
           </div>
@@ -496,14 +842,21 @@ function Home() {
 
           <div className="process-item">
 
-            <span>02</span>
+            <span>
+              02
+            </span>
 
             <div>
-              <h3>Book Your Room</h3>
+
+              <h3>
+                Book Your Room
+              </h3>
+
               <p>
                 Submit your details and reserve
                 your preferred available room.
               </p>
+
             </div>
 
           </div>
@@ -511,14 +864,21 @@ function Home() {
 
           <div className="process-item">
 
-            <span>03</span>
+            <span>
+              03
+            </span>
 
             <div>
-              <h3>Start Living</h3>
+
+              <h3>
+                Start Living
+              </h3>
+
               <p>
                 Enjoy a comfortable and organized
                 hostel experience.
               </p>
+
             </div>
 
           </div>
@@ -538,18 +898,26 @@ function Home() {
             READY WHEN YOU ARE
           </span>
 
+
           <h2>
+
             Your Better Hostel
             <br />
+
             Experience Starts Here.
+
           </h2>
 
+
           <p>
+
             Explore available rooms or talk to our
             management team today.
+
           </p>
 
         </div>
+
 
         <div className="cta-actions">
 
@@ -560,6 +928,7 @@ function Home() {
             Explore Rooms
             <span>↗</span>
           </Link>
+
 
           <Link
             to="/contact"
@@ -577,13 +946,16 @@ function Home() {
 
       <footer className="home-footer">
 
+
         <div className="footer-brand">
 
           <div className="brand-icon">
             H
           </div>
 
+
           <div>
+
             <strong>
               HostelHub
             </strong>
@@ -591,6 +963,7 @@ function Home() {
             <span>
               SMART HOSTEL MANAGEMENT
             </span>
+
           </div>
 
         </div>
